@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Numbers Crossword / Crossword ng Bilang</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#1a2b4c;
+    --navy-light:#243b66;
+    --gold:#d4af37;
+    --gold-light:#f3d98b;
+    --coral:#ff7a6b;
+    --sky:#5bc0de;
+    --teal:#2a9d8f;
+    --paper:#fbf7ec;
+    --ink:#1a2b4c;
+    --cell-size: clamp(24px, 5.6vw, 42px);
+    --radius: 16px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Nunito', sans-serif;
+    background: linear-gradient(160deg, #eef3fb 0%, #fbf7ec 60%, #eef3fb 100%);
+    color:var(--ink);
+    padding:18px;
+    min-height:100vh;
+  }
+  .wrap{max-width:1000px; margin:0 auto;}
+  .hidden{ display:none !important; }
+
+  h1{
+    font-family:'Baloo 2', sans-serif;
+    color:var(--navy);
+    font-size:clamp(24px, 5vw, 34px);
+    margin:0 0 4px 0;
+    text-align:center;
+  }
+  .subtitle{
+    color:var(--navy-light);
+    font-weight:700;
+    font-size:clamp(13px,2.6vw,16px);
+    text-align:center;
+    margin-bottom:18px;
+  }
+
+  /* ---------- Shared card ---------- */
+  .card{
+    background:#fff; border-radius:var(--radius); border:3px solid var(--navy);
+    max-width:480px; margin:30px auto; padding:30px 26px;
+    box-shadow:0 10px 30px rgba(26,43,76,.15);
+    text-align:center;
+  }
+  .home-emoji{ font-size:48px; margin-bottom:6px; }
+
+  /* ---------- Login form ---------- */
+  .field{ text-align:left; margin-bottom:16px; }
+  .field label{
+    display:block; font-family:'Baloo 2', sans-serif; font-weight:700;
+    color:var(--navy); font-size:14px; margin-bottom:6px;
+  }
+  .field input, .field select{
+    width:100%; padding:11px 14px; border-radius:10px;
+    border:2px solid #d8dee8; font-family:'Nunito', sans-serif; font-size:15px;
+    font-weight:600; color:var(--ink); background:#fbfcfe; outline:none;
+  }
+  .field input:focus, .field select:focus{ border-color:var(--sky); }
+  .req{ color:var(--coral); }
+
+  /* ---------- Toggle ---------- */
+  .toggle-row{ display:flex; justify-content:center; align-items:center; margin-bottom:20px;}
+  .toggle{
+    position:relative; display:flex; background:var(--navy);
+    border-radius:999px; padding:4px; box-shadow:0 4px 14px rgba(26,43,76,.25);
+  }
+  .toggle button{
+    position:relative; z-index:2; border:none; background:transparent; color:#fff;
+    font-family:'Baloo 2', sans-serif; font-weight:700; font-size:15px;
+    padding:8px 22px; border-radius:999px; cursor:pointer; transition:color .25s ease;
+  }
+  .toggle button.active{ color:var(--navy); }
+  .toggle .pill{
+    position:absolute; top:4px; bottom:4px; left:4px; width:calc(50% - 4px);
+    background:linear-gradient(135deg, var(--gold-light), var(--gold));
+    border-radius:999px; transition:transform .28s cubic-bezier(.4,0,.2,1); z-index:1;
+  }
+  .toggle.tl .pill{ transform:translateX(100%); }
+
+  /* ---------- Difficulty ---------- */
+  .diff-label{
+    font-family:'Baloo 2', sans-serif; font-weight:700; color:var(--navy);
+    margin:22px 0 10px; font-size:16px;
+  }
+  .diff-row{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+  .diff-btn{
+    font-family:'Baloo 2', sans-serif; font-weight:700; font-size:14px;
+    border:3px solid transparent; border-radius:14px; padding:14px 10px; width:110px;
+    cursor:pointer; background:#f3f0e3; color:var(--navy-light);
+    transition:transform .15s ease, border-color .15s ease;
+  }
+  .diff-btn .em{ display:block; font-size:24px; margin-bottom:4px; }
+  .diff-btn:hover{ transform:translateY(-2px); }
+  .diff-btn.selected{ border-color:var(--navy); background:#fff; box-shadow:0 4px 12px rgba(26,43,76,.18); }
+  .diff-btn[data-d="easy"].selected{ border-color:var(--teal); }
+  .diff-btn[data-d="average"].selected{ border-color:var(--gold); }
+  .diff-btn[data-d="difficult"].selected{ border-color:var(--coral); }
+
+  .big-btn{
+    margin-top:26px; font-family:'Baloo 2', sans-serif; font-weight:800; font-size:17px;
+    color:#fff; background:linear-gradient(135deg, var(--coral), #e85b4a);
+    border:none; border-radius:999px; padding:14px 38px; cursor:pointer;
+    box-shadow:0 6px 16px rgba(255,122,107,.4); transition:transform .15s ease;
+  }
+  .big-btn:hover{ transform:translateY(-2px) scale(1.02); }
+
+  .link-btn{
+    display:inline-block; margin-top:14px; background:none; border:none;
+    font-family:'Nunito',sans-serif; font-weight:700; font-size:13px;
+    color:var(--navy-light); text-decoration:underline; cursor:pointer;
+  }
+
+  .err-msg{ color:#c0392b; font-weight:700; font-size:13px; margin-top:6px; min-height:18px; }
+
+  /* ---------- Puzzle screen ---------- */
+  #puzzleScreen .top-bar{
+    display:flex; justify-content:space-between; align-items:center;
+    max-width:600px; margin:0 auto 10px; flex-wrap:wrap; gap:10px;
+  }
+  #homeBtn{
+    font-family:'Baloo 2', sans-serif; font-weight:700; font-size:14px;
+    border:none; border-radius:999px; padding:9px 18px; cursor:pointer;
+    background:var(--navy); color:#fff; box-shadow:0 4px 10px rgba(0,0,0,.15);
+  }
+  #homeBtn:hover{ transform:translateY(-1px); }
+  .diff-pill{
+    font-family:'Baloo 2', sans-serif; font-weight:700; font-size:12px;
+    padding:7px 14px; border-radius:999px; color:#fff;
+  }
+  .diff-pill.easy{ background:var(--teal); }
+  .diff-pill.average{ background:var(--gold); color:var(--navy); }
+  .diff-pill.difficult{ background:var(--coral); }
+
+  .board-row{ display:flex; justify-content:center; margin-bottom:18px; }
+  .board-card{
+    background:#fff; border-radius:var(--radius); border:3px solid var(--navy);
+    box-shadow:0 8px 24px rgba(26,43,76,.12); padding:16px;
+    display:inline-block;
+  }
+  #grid{
+    display:grid; gap:2px; background:var(--navy); border-radius:8px;
+    overflow:hidden; margin:0 auto;
+  }
+  .cell, .block{ width:var(--cell-size); height:var(--cell-size); position:relative; }
+  .block{ background:var(--navy); }
+  .cell{ background:var(--paper); }
+  .cell input{
+    width:100%; height:100%; border:none; background:transparent; text-align:center;
+    font-family:'Baloo 2', sans-serif; font-weight:700; font-size:clamp(13px, 2.8vw, 19px);
+    color:var(--navy); text-transform:uppercase; caret-color:var(--coral); outline:none;
+  }
+  .cell input:focus{ background:#eaf6fa; }
+  .cell .num{
+    position:absolute; top:1px; left:2px; font-size:9px; font-weight:800;
+    color:var(--coral); font-family:'Nunito', sans-serif; pointer-events:none; line-height:1;
+  }
+  .cell.ok input{ background:#e3f6ec; color:var(--teal); }
+  .cell.bad input{ background:#fde8e6; color:#c0392b; }
+  .cell.revealed input{ background:var(--gold-light); }
+
+  .clues-row{
+    display:flex; gap:16px; justify-content:center; flex-wrap:wrap; max-width:760px; margin:0 auto;
+  }
+  .clues-card{
+    background:#fff; border-radius:var(--radius); box-shadow:0 8px 24px rgba(26,43,76,.10);
+    padding:16px 18px; flex:1; min-width:220px; max-width:360px;
+  }
+  .clues-card h2{ font-family:'Baloo 2', sans-serif; font-size:16px; margin:0 0 8px 0; }
+  .clues-card h2.across{ color:var(--coral); }
+  .clues-card h2.down{ color:var(--teal); }
+  .clue-list{ list-style:none; margin:0; padding:0; }
+  .clue-list li{
+    padding:6px 8px; border-radius:8px; font-weight:700; font-size:14.5px;
+    cursor:pointer; display:flex; align-items:center; gap:8px; transition:background .15s ease;
+  }
+  .clue-list li:hover{ background:#f3f0e3; }
+  .clue-list .label{
+    background:var(--navy); color:#fff; font-size:11px; width:20px; height:20px;
+    border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  }
+  .clue-list .em{ font-size:18px; }
+
+  .controls{ display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin:20px 0 10px; }
+  .controls button{
+    font-family:'Baloo 2', sans-serif; font-weight:700; font-size:14px; border:none;
+    border-radius:999px; padding:11px 22px; cursor:pointer; color:#fff;
+    transition:transform .15s ease; box-shadow:0 4px 10px rgba(0,0,0,.12);
+  }
+  .controls button:hover{ transform:translateY(-2px); }
+  #checkBtn{ background:linear-gradient(135deg, var(--teal), #237b70); }
+  #revealBtn{ background:linear-gradient(135deg, var(--sky), #3a9bc1); }
+  #shuffleBtn{ background:linear-gradient(135deg, var(--gold), #b8902a); }
+  #resetBtn{ background:linear-gradient(135deg, var(--coral), #e85b4a); }
+
+  .status{
+    text-align:center; font-weight:800; font-family:'Baloo 2', sans-serif;
+    min-height:28px; font-size:16px; color:var(--navy); margin-top:6px;
+  }
+  .status.win{ color:var(--teal); animation:pop .4s ease; }
+  @keyframes pop{ 0%{transform:scale(.8); opacity:0;} 60%{transform:scale(1.08);} 100%{transform:scale(1); opacity:1;} }
+
+  footer{ text-align:center; font-size:12px; color:#7a85a0; margin-top:26px; }
+
+  @media (max-width:700px){
+    .clues-row{ flex-direction:column; align-items:center; }
+    .clues-card{ width:100%; max-width:420px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ===================== LOGIN SCREEN ===================== -->
+  <div id="loginScreen" class="card">
+    <div class="home-emoji">🔢</div>
+    <h1 id="loginTitle">Numbers Crossword</h1>
+    <div class="subtitle" id="loginSubtitle">Punan ang impormasyon para magsimula</div>
+
+    <div class="field">
+      <label id="lblSchool">Paaralan <span class="req">*</span></label>
+      <input type="text" id="inSchool" placeholder="Pangalan ng Paaralan">
+    </div>
+    <div class="field">
+      <label id="lblDistrict">Distrito <span class="req">*</span></label>
+      <select id="inDistrict">
+        <option value="">-- Piliin ang Distrito --</option>
+        <option>Alcantara</option>
+        <option>Banton</option>
+        <option>Corcuera</option>
+        <option>Concepcion</option>
+        <option>Looc</option>
+        <option>San Fernando</option>
+        <option>Cajidiocan-Magdiwang</option>
+        <option>Romblon</option>
+        <option>San Andres</option>
+        <option>Odiongan North</option>
+        <option>Odiongan South</option>
+        <option>San Agustin-Santa Maria-Calatrava</option>
+        <option>San Jose-Santa Fe</option>
+      </select>
+    </div>
+    <div class="err-msg" id="loginErr"></div>
+    <button class="big-btn" onclick="submitLogin()">➡ <span id="loginBtnText">Magpatuloy</span></button>
+  </div>
+
+  <!-- ===================== HOME / SELECTION SCREEN ===================== -->
+  <div id="homeScreen" class="card hidden">
+    <div class="home-emoji">🔢</div>
+    <h1>Numbers Crossword</h1>
+    <div class="subtitle" id="homeSubtitle">Piliin ang wika at antas ng hirap</div>
+
+    <div class="toggle-row">
+      <div class="toggle" id="toggle">
+        <div class="pill"></div>
+        <button id="btnEn" class="active" onclick="setLang('en')">EN — English</button>
+        <button id="btnTl" onclick="setLang('tl')">TL — Tagalog</button>
+      </div>
+    </div>
+
+    <div class="diff-label" id="diffLabel">Antas ng Hirap</div>
+    <div class="diff-row">
+      <button class="diff-btn" data-d="easy" onclick="setDiff('easy')">
+        <span class="em">🌱</span><span id="diffEasyText">Easy</span>
+      </button>
+      <button class="diff-btn selected" data-d="average" onclick="setDiff('average')">
+        <span class="em">⭐</span><span id="diffAverageText">Average</span>
+      </button>
+      <button class="diff-btn" data-d="difficult" onclick="setDiff('difficult')">
+        <span class="em">🔥</span><span id="diffDifficultText">Difficult</span>
+      </button>
+    </div>
+
+    <button class="big-btn" onclick="startGame()">▶ <span id="startText">Maglaro</span></button>
+    <div>
+      <button class="link-btn" id="changeLoginBtn" onclick="goLogin()">↩ Ibahin ang paaralan/distrito</button>
+    </div>
+  </div>
+
+  <!-- ===================== PUZZLE SCREEN ===================== -->
+  <div id="puzzleScreen" class="hidden">
+    <div class="top-bar">
+      <button id="homeBtn" onclick="goHome()">🏠 <span id="homeText">Home</span></button>
+      <h1 style="margin:0; font-size:20px;" id="puzzleTitle">Numbers Crossword</h1>
+      <span class="diff-pill" id="diffPill">Average</span>
+    </div>
+    <div class="subtitle" id="subtitle">Fill in the boxes with numbers in English!</div>
+
+    <div class="board-row">
+      <div class="board-card">
+        <div id="grid"></div>
+      </div>
+    </div>
+
+    <div class="clues-row">
+      <div class="clues-card">
+        <h2 class="across" id="acrossTitle">Across</h2>
+        <ul class="clue-list" id="acrossList"></ul>
+      </div>
+      <div class="clues-card">
+        <h2 class="down" id="downTitle">Down</h2>
+        <ul class="clue-list" id="downList"></ul>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button id="checkBtn" onclick="checkAnswers()">✅ Check Answers</button>
+      <button id="shuffleBtn" onclick="shufflePuzzle()">🔀 New Numbers</button>
+      <button id="revealBtn" onclick="revealAnswers()">👀 Reveal</button>
+      <button id="resetBtn" onclick="resetPuzzle()">🔄 Reset</button>
+    </div>
+    <div class="status" id="status"></div>
+  </div>
+
+  <footer>Project KABULIG · Developed by Sir Dyon</footer>
+</div>
+
+<script>
+/* ===================== CONFIG ===================== */
+/* Palitan ang URL sa ibaba ng deployed Google Apps Script Web App URL mo
+   (Deploy > New deployment > Web app > Execute as: Me > Who has access: Anyone).
+   Tingnan ang kasamang Code.gs file para sa backend script. */
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx92q8gbdkNrj9g6ZdRQQHQEt337M2yiUQcvX06bO1vCL-e-dlD2psvKoQsEnleZPcj/exec";
+
+function logToSheet(payload){
+  if(!SCRIPT_URL || SCRIPT_URL.indexOf("PASTE_YOUR") === 0) return; // not configured yet
+  fetch(SCRIPT_URL, {
+    method: "POST",
+    mode: "no-cors",
+    body: JSON.stringify(payload)
+  }).catch(()=>{ /* silent fail - logging should never block the game */ });
+}
+
+/* ===================== VARIANT DATA (auto-generated & validated) ===================== */
+const VARIANTS = {"en":{"easy":[{"rows":7,"cols":8,"cells":{"4,3":"E","4,4":"I","4,5":"G","4,6":"H","4,7":"T","0,3":"T","1,3":"H","2,3":"R","3,3":"E","3,0":"N","3,1":"I","3,2":"N","5,7":"E","6,7":"N","2,1":"S","4,1":"X"},"words":[{"label":1,"dir":"down","r":0,"c":3,"len":5,"val":3},{"label":2,"dir":"down","r":2,"c":1,"len":3,"val":6},{"label":3,"dir":"across","r":3,"c":0,"len":4,"val":9},{"label":4,"dir":"across","r":4,"c":3,"len":5,"val":8},{"label":5,"dir":"down","r":4,"c":7,"len":3,"val":10}]},{"rows":6,"cols":8,"cells":{"3,0":"T","3,1":"H","3,2":"R","3,3":"E","3,4":"E","0,4":"S","1,4":"E","2,4":"V","4,4":"N","4,5":"I","4,6":"N","4,7":"E","0,5":"I","0,6":"X","3,6":"O","5,6":"E"},"words":[{"label":1,"dir":"down","r":0,"c":4,"len":5,"val":7},{"label":1,"dir":"across","r":0,"c":4,"len":3,"val":6},{"label":2,"dir":"across","r":3,"c":0,"len":5,"val":3},{"label":3,"dir":"down","r":3,"c":6,"len":3,"val":1},{"label":4,"dir":"across","r":4,"c":4,"len":4,"val":9}]},{"rows":4,"cols":7,"cells":{"1,0":"E","1,1":"I","1,2":"G","1,3":"H","1,4":"T","0,1":"N","2,1":"N","3,1":"E","2,4":"W","3,4":"O","3,0":"T","3,2":"N","3,5":"N","3,6":"E"},"words":[{"label":1,"dir":"down","r":0,"c":1,"len":4,"val":9},{"label":2,"dir":"across","r":1,"c":0,"len":5,"val":8},{"label":3,"dir":"down","r":1,"c":4,"len":3,"val":2},{"label":4,"dir":"across","r":3,"c":0,"len":3,"val":10},{"label":5,"dir":"across","r":3,"c":4,"len":3,"val":1}]}],"average":[{"rows":9,"cols":8,"cells":{"6,1":"T","6,2":"H","6,3":"R","6,4":"E","6,5":"E","3,3":"F","4,3":"O","5,3":"U","3,4":"I","3,5":"V","3,6":"E","0,6":"N","1,6":"I","2,6":"N","7,1":"E","8,1":"N","1,5":"S","1,7":"X","8,0":"O","8,2":"E"},"words":[{"label":1,"dir":"down","r":0,"c":6,"len":4,"val":9},{"label":2,"dir":"across","r":1,"c":5,"len":3,"val":6},{"label":3,"dir":"down","r":3,"c":3,"len":4,"val":4},{"label":3,"dir":"across","r":3,"c":3,"len":4,"val":5},{"label":4,"dir":"across","r":6,"c":1,"len":5,"val":3},{"label":4,"dir":"down","r":6,"c":1,"len":3,"val":10},{"label":5,"dir":"across","r":8,"c":0,"len":3,"val":1}]},{"rows":9,"cols":6,"cells":{"3,0":"S","3,1":"E","3,2":"V","3,3":"E","3,4":"N","4,3":"I","5,3":"G","6,3":"H","7,3":"T","0,1":"F","1,1":"I","2,1":"V","0,2":"O","0,3":"U","0,4":"R","7,4":"E","7,5":"N","6,5":"O","8,5":"E","4,0":"I","5,0":"X"},"words":[{"label":1,"dir":"down","r":0,"c":1,"len":4,"val":5},{"label":1,"dir":"across","r":0,"c":1,"len":4,"val":4},{"label":2,"dir":"across","r":3,"c":0,"len":5,"val":7},{"label":2,"dir":"down","r":3,"c":0,"len":3,"val":6},{"label":3,"dir":"down","r":3,"c":3,"len":5,"val":8},{"label":4,"dir":"down","r":6,"c":5,"len":3,"val":1},{"label":5,"dir":"across","r":7,"c":3,"len":3,"val":10}]},{"rows":8,"cols":7,"cells":{"3,2":"E","3,3":"I","3,4":"G","3,5":"H","3,6":"T","4,6":"H","5,6":"R","6,6":"E","7,6":"E","0,2":"S","1,2":"E","2,2":"V","4,2":"N","7,3":"N","7,4":"I","7,5":"N","0,3":"I","0,4":"X","4,0":"T","4,1":"E","5,0":"W","6,0":"O"},"words":[{"label":1,"dir":"down","r":0,"c":2,"len":5,"val":7},{"label":1,"dir":"across","r":0,"c":2,"len":3,"val":6},{"label":2,"dir":"across","r":3,"c":2,"len":5,"val":8},{"label":3,"dir":"down","r":3,"c":6,"len":5,"val":3},{"label":4,"dir":"across","r":4,"c":0,"len":3,"val":10},{"label":4,"dir":"down","r":4,"c":0,"len":3,"val":2},{"label":5,"dir":"across","r":7,"c":3,"len":4,"val":9}]}],"difficult":[{"rows":10,"cols":8,"cells":{"5,0":"S","5,1":"E","5,2":"V","5,3":"E","5,4":"N","6,3":"I","7,3":"G","8,3":"H","9,3":"T","9,4":"H","9,5":"R","9,6":"E","9,7":"E","6,5":"F","7,5":"O","8,5":"U","6,7":"F","7,7":"I","8,7":"V","2,1":"N","3,1":"I","4,1":"N","3,4":"T","4,4":"E","2,0":"O","2,2":"E","6,0":"I","7,0":"X","0,0":"T","1,0":"W"},"words":[{"label":1,"dir":"down","r":0,"c":0,"len":3,"val":2},{"label":2,"dir":"across","r":2,"c":0,"len":3,"val":1},{"label":3,"dir":"down","r":2,"c":1,"len":4,"val":9},{"label":4,"dir":"down","r":3,"c":4,"len":3,"val":10},{"label":5,"dir":"across","r":5,"c":0,"len":5,"val":7},{"label":5,"dir":"down","r":5,"c":0,"len":3,"val":6},{"label":6,"dir":"down","r":5,"c":3,"len":5,"val":8},{"label":7,"dir":"down","r":6,"c":5,"len":4,"val":4},{"label":8,"dir":"down","r":6,"c":7,"len":4,"val":5},{"label":9,"dir":"across","r":9,"c":3,"len":5,"val":3}]},{"rows":8,"cols":8,"cells":{"3,0":"S","3,1":"E","3,2":"V","3,3":"E","3,4":"N","4,3":"I","5,3":"G","6,3":"H","7,3":"T","7,4":"H","7,5":"R","7,6":"E","7,7":"E","4,5":"F","5,5":"O","6,5":"U","4,7":"F","5,7":"I","6,7":"V","0,1":"N","1,1":"I","2,1":"N","0,0":"O","0,2":"E","4,0":"I","5,0":"X","1,4":"T","2,4":"E","1,5":"W","1,6":"O"},"words":[{"label":1,"dir":"across","r":0,"c":0,"len":3,"val":1},{"label":2,"dir":"down","r":0,"c":1,"len":4,"val":9},{"label":3,"dir":"down","r":1,"c":4,"len":3,"val":10},{"label":3,"dir":"across","r":1,"c":4,"len":3,"val":2},{"label":4,"dir":"across","r":3,"c":0,"len":5,"val":7},{"label":4,"dir":"down","r":3,"c":0,"len":3,"val":6},{"label":5,"dir":"down","r":3,"c":3,"len":5,"val":8},{"label":6,"dir":"down","r":4,"c":5,"len":4,"val":4},{"label":7,"dir":"down","r":4,"c":7,"len":4,"val":5},{"label":8,"dir":"across","r":7,"c":3,"len":5,"val":3}]},{"rows":8,"cols":10,"cells":{"3,5":"E","3,6":"I","3,7":"G","3,8":"H","3,9":"T","4,9":"H","5,9":"R","6,9":"E","7,9":"E","0,5":"S","1,5":"E","2,5":"V","4,5":"N","1,2":"F","1,3":"I","1,4":"V","2,2":"O","3,2":"U","4,2":"R","7,6":"N","7,7":"I","7,8":"N","5,6":"T","6,6":"E","6,4":"O","6,5":"N","2,0":"T","2,1":"W","0,6":"I","0,7":"X"},"words":[{"label":1,"dir":"down","r":0,"c":5,"len":5,"val":7},{"label":1,"dir":"across","r":0,"c":5,"len":3,"val":6},{"label":2,"dir":"across","r":1,"c":2,"len":4,"val":5},{"label":2,"dir":"down","r":1,"c":2,"len":4,"val":4},{"label":3,"dir":"across","r":2,"c":0,"len":3,"val":2},{"label":4,"dir":"across","r":3,"c":5,"len":5,"val":8},{"label":5,"dir":"down","r":3,"c":9,"len":5,"val":3},{"label":6,"dir":"down","r":5,"c":6,"len":3,"val":10},{"label":7,"dir":"across","r":6,"c":4,"len":3,"val":1},{"label":8,"dir":"across","r":7,"c":6,"len":4,"val":9}]}]},"tl":{"easy":[{"rows":5,"cols":8,"cells":{"1,0":"D","1,1":"A","1,2":"L","1,3":"A","1,4":"W","1,5":"A","0,5":"S","2,5":"M","3,5":"P","4,5":"U","0,1":"T","2,1":"T","3,1":"L","4,1":"O","3,4":"A","3,6":"A","3,7":"T","1,7":"P","2,7":"I","4,7":"O"},"words":[{"label":1,"dir":"down","r":0,"c":1,"len":5,"val":3},{"label":2,"dir":"down","r":0,"c":5,"len":5,"val":10},{"label":3,"dir":"across","r":1,"c":0,"len":6,"val":2},{"label":4,"dir":"down","r":1,"c":7,"len":4,"val":7},{"label":5,"dir":"across","r":3,"c":4,"len":4,"val":4}]},{"rows":7,"cols":6,"cells":{"3,0":"D","3,1":"A","3,2":"L","3,3":"A","3,4":"W","3,5":"A","2,5":"S","4,5":"M","5,5":"P","6,5":"U","0,3":"S","1,3":"I","2,3":"Y","4,3":"M","1,1":"A","2,1":"P","4,1":"T","0,2":"I","0,4":"A"},"words":[{"label":1,"dir":"across","r":0,"c":2,"len":3,"val":1},{"label":2,"dir":"down","r":0,"c":3,"len":5,"val":9},{"label":3,"dir":"down","r":1,"c":1,"len":4,"val":4},{"label":4,"dir":"down","r":2,"c":5,"len":5,"val":10},{"label":5,"dir":"across","r":3,"c":0,"len":6,"val":2}]},{"rows":6,"cols":7,"cells":{"1,2":"S","1,3":"I","1,4":"Y","1,5":"A","1,6":"M","2,2":"A","3,2":"M","4,2":"P","5,2":"U","0,5":"W","2,5":"L","3,5":"O","4,1":"A","4,3":"A","4,4":"T","2,0":"I","2,1":"S"},"words":[{"label":1,"dir":"down","r":0,"c":5,"len":4,"val":8},{"label":2,"dir":"across","r":1,"c":2,"len":5,"val":9},{"label":2,"dir":"down","r":1,"c":2,"len":5,"val":10},{"label":3,"dir":"across","r":2,"c":0,"len":3,"val":1},{"label":4,"dir":"across","r":4,"c":1,"len":4,"val":4}]}],"average":[{"rows":7,"cols":9,"cells":{"3,1":"D","3,2":"A","3,3":"L","3,4":"A","3,5":"W","3,6":"A","2,2":"T","4,2":"T","5,2":"L","6,2":"O","0,4":"S","1,4":"I","2,4":"Y","4,4":"M","0,5":"A","0,6":"M","0,7":"P","0,8":"U","4,6":"P","5,6":"A","6,6":"T","5,0":"W","5,1":"A","5,3":"O","6,4":"P","6,5":"I","6,7":"O"},"words":[{"label":1,"dir":"down","r":0,"c":4,"len":5,"val":9},{"label":1,"dir":"across","r":0,"c":4,"len":5,"val":10},{"label":2,"dir":"down","r":2,"c":2,"len":5,"val":3},{"label":3,"dir":"across","r":3,"c":1,"len":6,"val":2},{"label":4,"dir":"down","r":3,"c":6,"len":4,"val":4},{"label":5,"dir":"across","r":5,"c":0,"len":4,"val":8},{"label":6,"dir":"across","r":6,"c":4,"len":4,"val":7}]},{"rows":9,"cols":6,"cells":{"5,0":"T","5,1":"A","5,2":"T","5,3":"L","5,4":"O","2,1":"S","3,1":"I","4,1":"Y","6,1":"M","2,2":"A","2,3":"M","2,4":"P","2,5":"U","6,3":"I","7,3":"M","8,3":"A","3,4":"I","4,4":"T","8,1":"A","8,2":"P","8,4":"T","0,2":"I","1,2":"S"},"words":[{"label":1,"dir":"down","r":0,"c":2,"len":3,"val":1},{"label":2,"dir":"down","r":2,"c":1,"len":5,"val":9},{"label":2,"dir":"across","r":2,"c":1,"len":5,"val":10},{"label":3,"dir":"down","r":2,"c":4,"len":4,"val":7},{"label":4,"dir":"across","r":5,"c":0,"len":5,"val":3},{"label":5,"dir":"down","r":5,"c":3,"len":4,"val":5},{"label":6,"dir":"across","r":8,"c":1,"len":4,"val":4}]},{"rows":9,"cols":8,"cells":{"3,2":"D","3,3":"A","3,4":"L","3,5":"A","3,6":"W","3,7":"A","0,3":"S","1,3":"I","2,3":"Y","4,3":"M","2,5":"T","4,5":"T","5,5":"L","6,5":"O","6,2":"P","6,3":"I","6,4":"T","0,7":"L","1,7":"I","2,7":"M","5,2":"A","7,2":"A","8,2":"T","5,0":"I","5,1":"S"},"words":[{"label":1,"dir":"down","r":0,"c":3,"len":5,"val":9},{"label":2,"dir":"down","r":0,"c":7,"len":4,"val":5},{"label":3,"dir":"down","r":2,"c":5,"len":5,"val":3},{"label":4,"dir":"across","r":3,"c":2,"len":6,"val":2},{"label":5,"dir":"across","r":5,"c":0,"len":3,"val":1},{"label":6,"dir":"down","r":5,"c":2,"len":4,"val":4},{"label":7,"dir":"across","r":6,"c":2,"len":4,"val":7}]}],"difficult":[{"rows":10,"cols":10,"cells":{"4,2":"D","4,3":"A","4,4":"L","4,5":"A","4,6":"W","4,7":"A","3,7":"T","5,7":"T","6,7":"L","7,7":"O","1,5":"S","2,5":"I","3,5":"Y","5,5":"M","1,6":"A","1,7":"M","1,8":"P","1,9":"U","2,3":"A","3,3":"P","5,3":"T","2,0":"L","2,1":"I","2,2":"M","7,4":"P","7,5":"I","7,6":"T","0,1":"A","1,1":"N","3,1":"M","0,0":"W","0,2":"L","0,3":"O","8,5":"S","9,5":"A"},"words":[{"label":1,"dir":"across","r":0,"c":0,"len":4,"val":8},{"label":2,"dir":"down","r":0,"c":1,"len":4,"val":6},{"label":3,"dir":"down","r":1,"c":5,"len":5,"val":9},{"label":3,"dir":"across","r":1,"c":5,"len":5,"val":10},{"label":4,"dir":"across","r":2,"c":0,"len":4,"val":5},{"label":5,"dir":"down","r":2,"c":3,"len":4,"val":4},{"label":6,"dir":"down","r":3,"c":7,"len":5,"val":3},{"label":7,"dir":"across","r":4,"c":2,"len":6,"val":2},{"label":8,"dir":"across","r":7,"c":4,"len":4,"val":7},{"label":9,"dir":"down","r":7,"c":5,"len":3,"val":1}]},{"rows":8,"cols":13,"cells":{"4,1":"D","4,2":"A","4,3":"L","4,4":"A","4,5":"W","4,6":"A","1,2":"S","2,2":"I","3,2":"Y","5,2":"M","3,6":"T","5,6":"T","6,6":"L","7,6":"O","3,4":"S","5,4":"M","6,4":"P","7,4":"U","6,7":"I","6,8":"M","6,9":"A","4,9":"A","5,9":"P","7,9":"T","2,0":"A","2,1":"N","2,3":"M","5,10":"I","5,11":"T","5,12":"O","2,12":"W","3,12":"A","4,12":"L","0,0":"I","1,0":"S"},"words":[{"label":1,"dir":"down","r":0,"c":0,"len":3,"val":1},{"label":2,"dir":"down","r":1,"c":2,"len":5,"val":9},{"label":3,"dir":"across","r":2,"c":0,"len":4,"val":6},{"label":4,"dir":"down","r":2,"c":12,"len":4,"val":8},{"label":5,"dir":"down","r":3,"c":4,"len":5,"val":10},{"label":6,"dir":"down","r":3,"c":6,"len":5,"val":3},{"label":7,"dir":"across","r":4,"c":1,"len":6,"val":2},{"label":8,"dir":"down","r":4,"c":9,"len":4,"val":4},{"label":9,"dir":"across","r":5,"c":9,"len":4,"val":7},{"label":10,"dir":"across","r":6,"c":6,"len":4,"val":5}]},{"rows":11,"cols":9,"cells":{"5,3":"D","5,4":"A","5,5":"L","5,6":"A","5,7":"W","5,8":"A","4,8":"S","6,8":"M","7,8":"P","8,8":"U","2,4":"S","3,4":"I","4,4":"Y","6,4":"M","4,6":"T","6,6":"T","7,6":"L","8,6":"O","8,3":"P","8,4":"I","8,5":"T","3,2":"A","3,3":"N","3,5":"M","0,2":"L","1,2":"I","2,2":"M","0,0":"W","0,1":"A","0,3":"O","7,3":"A","9,3":"A","10,3":"T","7,1":"I","7,2":"S"},"words":[{"label":1,"dir":"across","r":0,"c":0,"len":4,"val":8},{"label":2,"dir":"down","r":0,"c":2,"len":4,"val":5},{"label":3,"dir":"down","r":2,"c":4,"len":5,"val":9},{"label":4,"dir":"across","r":3,"c":2,"len":4,"val":6},{"label":5,"dir":"down","r":4,"c":6,"len":5,"val":3},{"label":6,"dir":"down","r":4,"c":8,"len":5,"val":10},{"label":7,"dir":"across","r":5,"c":3,"len":6,"val":2},{"label":8,"dir":"across","r":7,"c":1,"len":3,"val":1},{"label":9,"dir":"down","r":7,"c":3,"len":4,"val":4},{"label":10,"dir":"across","r":8,"c":3,"len":4,"val":7}]}]}};
+
+const NUM_EMOJI = {1:"1️⃣",2:"2️⃣",3:"3️⃣",4:"4️⃣",5:"5️⃣",6:"6️⃣",7:"7️⃣",8:"8️⃣",9:"9️⃣",10:"🔟"};
+
+/* ===================== PRAISE / ENCOURAGEMENT BANKS ===================== */
+const PRAISE = {
+  en: [
+    "Great job!", "Excellent work!", "You're a math star!", "Fantastic!",
+    "Well done!", "You nailed it!", "Awesome work!", "You're amazing!",
+    "Super job!", "Outstanding!", "Wonderful work!", "You're a genius!",
+    "Brilliant!", "You did it!", "Way to go!"
+  ],
+  tl: [
+    "Magaling!", "Husay mo!", "Galing mo talaga!", "Ang galing mo!",
+    "Tama lahat, bravo!", "Astig, tama lahat!", "Henyo ka talaga!",
+    "Proud ako sa'yo!", "Excellent, tama lahat!", "Tagumpay!",
+    "Ang husay mong bata!", "Champion ka talaga!", "Galingan mo pa!",
+    "Kaya mo pala!", "Bongga, tama lahat!"
+  ]
+};
+const ENCOURAGE = {
+  en: [
+    "Almost there, keep going!", "Good try, you can do it!", "Keep practicing!",
+    "You're getting closer!", "Nice try, try again!", "Don't give up!"
+  ],
+  tl: [
+    "Malapit na, ituloy mo!", "Kaya mo yan, subukan ulit!", "Konting tiyaga pa!",
+    "Ayos lang, subukan ulit!", "Halos tama na, ituloy lang!", "Huwag sumuko!"
+  ]
+};
+const SPEECH_LANG = { en:"en-US", tl:"fil-PH" };
+
+function speak(text, lang){
+  if(!("speechSynthesis" in window)) return;
+  try{
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = SPEECH_LANG[lang] || "en-US";
+    u.rate = 0.95;
+    u.pitch = 1.15;
+    window.speechSynthesis.speak(u);
+  }catch(e){ /* ignore speech errors */ }
+}
+
+function randomFrom(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+const UI = {
+  en:{
+    homeSubtitle:"Choose your language and difficulty",
+    diffLabel:"Difficulty Level",
+    easy:"Easy", average:"Average", difficult:"Difficult",
+    start:"Play", home:"Home",
+    title:"Numbers Crossword",
+    subtitle:"Fill in the boxes with numbers in English!",
+    across:"Across", down:"Down",
+    check:"✅ Check Answers", reveal:"👀 Reveal", reset:"🔄 Reset", shuffle:"🔀 New Numbers",
+    progress:(c,t)=>`${c} / ${t} correct`
+  },
+  tl:{
+    homeSubtitle:"Piliin ang wika at antas ng hirap",
+    diffLabel:"Antas ng Hirap",
+    easy:"Madali", average:"Katamtaman", difficult:"Mahirap",
+    start:"Maglaro", home:"Home",
+    title:"Crossword ng Bilang",
+    subtitle:"Punan ang mga kahon ng mga bilang sa Tagalog!",
+    across:"Pahalang", down:"Patayo",
+    check:"✅ Tingnan ang Sagot", reveal:"👀 Ipakita", reset:"🔄 Ibura", shuffle:"🔀 Bagong Bilang",
+    progress:(c,t)=>`${c} / ${t} tama`
+  }
+};
+
+let currentLang = "en";
+let currentDiff = "average";
+let currentData = null;
+let lastVariantIdx = {};
+let studentInfo = { school:"", district:"" };
+
+/* ===================== LOGIN SCREEN ===================== */
+function submitLogin(){
+  const school = document.getElementById("inSchool").value.trim();
+  const district = document.getElementById("inDistrict").value;
+  const err = document.getElementById("loginErr");
+
+  if(!school || !district){
+    err.textContent = "Kailangan punan ang Paaralan at Distrito. / Please fill in School and District.";
+    return;
+  }
+  err.textContent = "";
+  studentInfo = { school, district };
+  lastVariantIdx = {}; // i-reset para guaranteed bagong puzzle bawat successful login
+
+  logToSheet({
+    type: "login",
+    timestamp: new Date().toISOString(),
+    school, district
+  });
+
+  document.getElementById("loginScreen").classList.add("hidden");
+  document.getElementById("homeScreen").classList.remove("hidden");
+}
+
+function goLogin(){
+  document.getElementById("homeScreen").classList.add("hidden");
+  document.getElementById("loginScreen").classList.remove("hidden");
+}
+
+/* ===================== HOME SCREEN ===================== */
+function setLang(lang){
+  currentLang = lang;
+  document.getElementById("toggle").classList.toggle("tl", lang==="tl");
+  document.getElementById("btnEn").classList.toggle("active", lang==="en");
+  document.getElementById("btnTl").classList.toggle("active", lang==="tl");
+  refreshHomeTexts();
+}
+
+function setDiff(diff){
+  currentDiff = diff;
+  document.querySelectorAll(".diff-btn").forEach(b=>{
+    b.classList.toggle("selected", b.dataset.d === diff);
+  });
+}
+
+function refreshHomeTexts(){
+  const ui = UI[currentLang];
+  document.getElementById("homeSubtitle").textContent = ui.homeSubtitle;
+  document.getElementById("diffLabel").textContent = ui.diffLabel;
+  document.getElementById("diffEasyText").textContent = ui.easy;
+  document.getElementById("diffAverageText").textContent = ui.average;
+  document.getElementById("diffDifficultText").textContent = ui.difficult;
+  document.getElementById("startText").textContent = ui.start;
+}
+
+function goHome(){
+  document.getElementById("puzzleScreen").classList.add("hidden");
+  document.getElementById("homeScreen").classList.remove("hidden");
+}
+
+function pickVariant(lang, diff){
+  const pool = VARIANTS[lang][diff];
+  const key = lang + "_" + diff;
+  let idx = Math.floor(Math.random() * pool.length);
+  if(pool.length > 1 && lastVariantIdx[key] === idx){
+    idx = (idx + 1) % pool.length;
+  }
+  lastVariantIdx[key] = idx;
+  return pool[idx];
+}
+
+function startGame(){
+  document.getElementById("homeScreen").classList.add("hidden");
+  document.getElementById("puzzleScreen").classList.remove("hidden");
+  currentData = pickVariant(currentLang, currentDiff);
+  buildPuzzle();
+}
+
+function shufflePuzzle(){
+  currentData = pickVariant(currentLang, currentDiff);
+  buildPuzzle();
+}
+
+/* ===================== BUILD PUZZLE ===================== */
+function buildPuzzle(){
+  const data = currentData;
+  const ui = UI[currentLang];
+
+  document.getElementById("puzzleTitle").textContent = ui.title;
+  document.getElementById("subtitle").textContent = ui.subtitle;
+  document.getElementById("acrossTitle").textContent = ui.across;
+  document.getElementById("downTitle").textContent = ui.down;
+  document.getElementById("checkBtn").textContent = ui.check;
+  document.getElementById("revealBtn").textContent = ui.reveal;
+  document.getElementById("resetBtn").textContent = ui.reset;
+  document.getElementById("shuffleBtn").textContent = ui.shuffle;
+  document.getElementById("homeText").textContent = ui.home;
+  document.getElementById("status").textContent = "";
+  document.getElementById("status").className = "status";
+
+  const pill = document.getElementById("diffPill");
+  pill.textContent = ui[currentDiff];
+  pill.className = "diff-pill " + currentDiff;
+
+  const numberMap = {};
+  data.words.forEach(w=>{ numberMap[`${w.r},${w.c}`] = w.label; });
+
+  const grid = document.getElementById("grid");
+  grid.style.gridTemplateColumns = `repeat(${data.cols}, var(--cell-size))`;
+  grid.innerHTML = "";
+
+  for(let r=0; r<data.rows; r++){
+    for(let c=0; c<data.cols; c++){
+      const key = `${r},${c}`;
+      if(data.cells[key]){
+        const cellDiv = document.createElement("div");
+        cellDiv.className = "cell";
+        cellDiv.dataset.r = r;
+        cellDiv.dataset.c = c;
+
+        if(numberMap[key]){
+          const num = document.createElement("span");
+          num.className = "num";
+          num.textContent = numberMap[key];
+          cellDiv.appendChild(num);
+        }
+
+        const input = document.createElement("input");
+        input.maxLength = 1;
+        input.dataset.r = r;
+        input.dataset.c = c;
+        input.autocomplete = "off";
+        input.addEventListener("input", onCellInput);
+        input.addEventListener("keydown", onCellKeydown);
+        cellDiv.appendChild(input);
+        grid.appendChild(cellDiv);
+      } else {
+        const block = document.createElement("div");
+        block.className = "block";
+        grid.appendChild(block);
+      }
+    }
+  }
+
+  const acrossList = document.getElementById("acrossList");
+  const downList = document.getElementById("downList");
+  acrossList.innerHTML = "";
+  downList.innerHTML = "";
+
+  const sorted = [...data.words].sort((a,b)=>a.label-b.label);
+  sorted.forEach(w=>{
+    const li = document.createElement("li");
+    li.innerHTML = `<span class="label">${w.label}</span><span class="em">${NUM_EMOJI[w.val]}</span>`;
+    li.addEventListener("click", ()=>focusWord(w));
+    if(w.dir === "across") acrossList.appendChild(li);
+    else downList.appendChild(li);
+  });
+}
+
+function focusWord(w){
+  const input = document.querySelector(`#grid input[data-r="${w.r}"][data-c="${w.c}"]`);
+  if(input) input.focus();
+}
+
+/* ===================== NAVIGATION ===================== */
+function getInput(r,c){
+  return document.querySelector(`#grid input[data-r="${r}"][data-c="${c}"]`);
+}
+
+function onCellInput(e){
+  const val = e.target.value.replace(/[^a-zA-Z]/g,"").slice(-1).toUpperCase();
+  e.target.value = val;
+  e.target.parentElement.classList.remove("ok","bad","revealed");
+  if(!val) return;
+  const r = +e.target.dataset.r, c = +e.target.dataset.c;
+  const right = getInput(r, c+1);
+  if(right){ right.focus(); return; }
+  const down = getInput(r+1, c);
+  if(down){ down.focus(); }
+}
+
+function onCellKeydown(e){
+  const r = +e.target.dataset.r, c = +e.target.dataset.c;
+  if(e.key === "Backspace" && !e.target.value){
+    const left = getInput(r, c-1);
+    if(left){ left.focus(); return; }
+    const up = getInput(r-1, c);
+    if(up){ up.focus(); }
+  } else if(e.key === "ArrowRight"){
+    const n = getInput(r,c+1); if(n) n.focus();
+  } else if(e.key === "ArrowLeft"){
+    const n = getInput(r,c-1); if(n) n.focus();
+  } else if(e.key === "ArrowDown"){
+    const n = getInput(r+1,c); if(n) n.focus();
+  } else if(e.key === "ArrowUp"){
+    const n = getInput(r-1,c); if(n) n.focus();
+  }
+}
+
+/* ===================== ACTIONS ===================== */
+function checkAnswers(){
+  const data = currentData;
+  let correct = 0, total = 0;
+  document.querySelectorAll("#grid .cell").forEach(cell=>{
+    const r = cell.dataset.r, c = cell.dataset.c;
+    const answer = data.cells[`${r},${c}`];
+    const input = cell.querySelector("input");
+    total++;
+    cell.classList.remove("ok","bad","revealed");
+    if(input.value.toUpperCase() === answer){
+      cell.classList.add("ok");
+      correct++;
+    } else if(input.value){
+      cell.classList.add("bad");
+    }
+  });
+  const ui = UI[currentLang];
+  const status = document.getElementById("status");
+
+  if(correct === total){
+    const msg = randomFrom(PRAISE[currentLang]);
+    status.textContent = "🎉 " + msg;
+    status.className = "status win";
+    speak(msg, currentLang);
+  } else {
+    status.textContent = ui.progress(correct, total);
+    status.className = "status";
+    if(correct > 0){
+      speak(randomFrom(ENCOURAGE[currentLang]), currentLang);
+    }
+  }
+
+  logToSheet({
+    type: "attempt",
+    timestamp: new Date().toISOString(),
+    school: studentInfo.school, district: studentInfo.district,
+    language: currentLang, difficulty: currentDiff,
+    correct, total, completed: correct === total
+  });
+}
+
+function revealAnswers(){
+  const data = currentData;
+  document.querySelectorAll("#grid .cell").forEach(cell=>{
+    const r = cell.dataset.r, c = cell.dataset.c;
+    const answer = data.cells[`${r},${c}`];
+    const input = cell.querySelector("input");
+    input.value = answer;
+    cell.classList.remove("ok","bad");
+    cell.classList.add("revealed");
+  });
+  document.getElementById("status").textContent = "";
+  document.getElementById("status").className = "status";
+}
+
+function resetPuzzle(){
+  document.querySelectorAll("#grid .cell input").forEach(input=>{ input.value = ""; });
+  document.querySelectorAll("#grid .cell").forEach(cell=>{ cell.classList.remove("ok","bad","revealed"); });
+  document.getElementById("status").textContent = "";
+  document.getElementById("status").className = "status";
+}
+
+/* ===================== INIT ===================== */
+refreshHomeTexts();
+</script>
+</body>
+</html>
